@@ -31,7 +31,7 @@
 ./start.sh build      # 仅构建
 ```
 
-macOS 可双击 `start.command` 启动并打开浏览器，双击 `stop.command` 停止服务。
+macOS 可双击 `chengmai.command`，通过菜单启动、停止、重启、重新编译、打开网页或查看状态。
 
 首次启动会自动建表并生成密钥。如需载入演示数据，先停服，再导入空库：
 
