@@ -31,6 +31,8 @@
 ./start.sh build      # 仅构建
 ```
 
+macOS 可双击 `start.command` 启动并打开浏览器，双击 `stop.command` 停止服务。
+
 首次启动会自动建表并生成密钥。如需载入演示数据，先停服，再导入空库：
 
 ```bash

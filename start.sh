@@ -26,8 +26,16 @@ ok()   { printf '\033[32m[承脉]\033[0m %s\n' "$*"; }
 pid_of() { # $1=backend|frontend
   local f="$RUN/$1.pid"
   [ -f "$f" ] || return 1
-  local p; p=$(cat "$f" 2>/dev/null || true)
-  [ -n "$p" ] && kill -0 "$p" 2>/dev/null || return 1
+  local p cmd expected
+  p=$(cat "$f" 2>/dev/null || true)
+  [ -n "$p" ] && kill -0 "$p" 2>/dev/null || { rm -f "$f"; return 1; }
+  cmd=$(ps -p "$p" -o command= 2>/dev/null || true)
+  case "$1" in
+    backend) expected="$RUN/chengmai-backend.jar" ;;
+    frontend) expected="$ROOT/frontend/dev-server.js" ;;
+    *) return 1 ;;
+  esac
+  [[ "$cmd" == *"$expected"* ]] || { rm -f "$f"; return 1; }
   echo "$p"
 }
 
@@ -60,6 +68,9 @@ build_frontend() {
 
 start_backend() {
   if pid_of backend >/dev/null; then ok "后端已在运行（pid $(pid_of backend)）"; return 0; fi
+  local occ
+  occ=$(lsof -i:"$PORT" -sTCP:LISTEN -t 2>/dev/null | head -1 || true)
+  if [ -n "$occ" ]; then log "端口 $PORT 被进程 $occ 占用，请先停止该进程"; return 1; fi
   [ -f "$JAR" ] || build_backend
   # 运行快照而非 target 原文件：后续 mvn package 覆盖 jar 时，不会破坏运行中 JVM 的懒加载
   local run_jar="$RUN/chengmai-backend.jar"
@@ -78,7 +89,7 @@ start_frontend() {
   [ -d frontend/node_modules ] || (cd frontend && npm install)
   log "启动前端 dev server（端口 ${DEV_PORT}）…"
   # 单进程入口 dev-server.js；bash 后台 fork 拓扑下 $! 未必等于监听进程，故启动后按端口反查真实 pid
-  (cd frontend && nohup node dev-server.js >"$RUN/frontend.log" 2>&1 &)
+  (cd frontend && nohup node "$ROOT/frontend/dev-server.js" >"$RUN/frontend.log" 2>&1 &)
   wait_port "$DEV_PORT" frontend
   lsof -i:"$DEV_PORT" -sTCP:LISTEN -t 2>/dev/null | head -1 >"$RUN/frontend.pid"
 }
