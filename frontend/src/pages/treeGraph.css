@@ -126,7 +126,7 @@
 }
 .tc-export-title { font-size: 13px; font-weight: 700; margin-bottom: 9px; }
 .tc-export-field { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
-.tc-export-field select { flex: 1; max-width: 138px; border: 1px solid #d8d4ca; border-radius: 5px; padding: 4px; background: #fff; }
+.tc-export-field select, .tc-export-field input { flex: 1; max-width: 138px; border: 1px solid #d8d4ca; border-radius: 5px; padding: 4px; background: #fff; }
 .tc-export-check { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; cursor: pointer; }
 .tc-export-check input { accent-color: #b93a26; }
 .tc-export-formats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 11px; }

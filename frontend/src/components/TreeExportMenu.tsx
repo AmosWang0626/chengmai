@@ -27,6 +27,7 @@ export const TreeExportMenu: React.FC<TreeExportMenuProps> = ({
 }) => {
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const [scope, setScope] = useState<'branch' | 'all'>(rootMemberId === null ? 'all' : 'branch');
+  const [name, setName] = useState(title);
   const [includeCollapsed, setIncludeCollapsed] = useState(false);
   const [includeSpouse, setIncludeSpouse] = useState(showSpouse);
   const [includeNotes, setIncludeNotes] = useState(showNotes);
@@ -62,7 +63,7 @@ export const TreeExportMenu: React.FC<TreeExportMenuProps> = ({
         showSpouse: includeSpouse,
         showNotes: includeNotes,
         showGuides: mode !== 'fan' || !hideGuides,
-        title,
+        title: name.trim() || title,
       }, format);
       if (detailsRef.current) detailsRef.current.open = false;
     } catch (cause) {
@@ -80,6 +81,11 @@ export const TreeExportMenu: React.FC<TreeExportMenuProps> = ({
       </summary>
       <div className="tc-export-panel">
         <div className="tc-export-title">导出家谱</div>
+        <label className="tc-export-field">
+          名称
+          <input type="text" value={name} maxLength={80} placeholder={title}
+            onChange={event => setName(event.target.value)} />
+        </label>
         <label className="tc-export-field">
           范围
           <select value={scope} onChange={event => setScope(event.target.value as 'branch' | 'all')}>
