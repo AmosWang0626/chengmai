@@ -8,41 +8,43 @@ import SiblingOrderDialog from '../components/SiblingOrderDialog';
 import { intersectsViewport, viewportBounds } from '../pages/tree/shared';
 import { useTreeUrlState } from '../pages/tree/urlState';
 
-const member = (id: number, parentId: number | null, familyRank: number): FamilyMember => ({
+const member = (id: number, parentId: number | null, siblingRank: number): FamilyMember => ({
   id,
   name: `成员${id}`,
   gender: id % 2 ? 'male' : 'female',
   parent_id: parentId,
-  family_rank: familyRank,
-  sibling_rank: familyRank,
+  family_rank: siblingRank,
+  sibling_rank: siblingRank,
   generation: 2,
   generation_char: null,
   spouse_name: null,
 } as FamilyMember);
 
 describe('SiblingOrderControl', () => {
-  it('submits the complete generation group across different parents', async () => {
+  it('submits gender groups separately across different parents', async () => {
     const onReorder = vi.fn().mockResolvedValue([]);
     const otherGeneration = { ...member(5, null, 1), generation: 3 };
     render(<SiblingOrderControl generation={2} onReorder={onReorder} members={[
-      member(3, 11, 3), member(1, null, 1), member(2, 10, 2), member(4, 10, 4), otherGeneration,
+      member(3, 11, 2), member(1, null, 1), member(2, 10, 1), member(4, 10, 2), otherGeneration,
     ]} />);
 
     expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    expect(screen.getByRole('button', { name: '下移 成员3' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '上移 成员2' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '上移 成员4' }));
     expect(onReorder).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: '保存顺序' }));
 
-    await waitFor(() => expect(onReorder).toHaveBeenCalledWith(2, [1, 2, 4, 3]));
+    await waitFor(() => expect(onReorder).toHaveBeenCalledWith(2, [1, 3, 4, 2]));
     expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual([
-      '1. 成员1', '2. 成员2', '3. 成员4', '4. 成员3',
+      '1. 成员1', '2. 成员3', '1. 成员4', '2. 成员2',
     ]);
   });
 
   it('restores the previous order and shows an error when saving fails', async () => {
     const onReorder = vi.fn().mockRejectedValue(new Error('排序保存失败'));
     render(<SiblingOrderControl generation={2} onReorder={onReorder} members={[
-      member(1, 10, 1), member(2, 10, 2),
+      member(1, 10, 1), member(3, 10, 2),
     ]} />);
 
     fireEvent.click(screen.getByRole('button', { name: '下移 成员1' }));
@@ -50,14 +52,14 @@ describe('SiblingOrderControl', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('排序保存失败');
     expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual([
-      '1. 成员1', '2. 成员2',
+      '1. 成员1', '2. 成员3',
     ]);
   });
 
-  it('supports drag and drop reordering', async () => {
+  it('supports drag and drop reordering within a gender group', async () => {
     const onReorder = vi.fn().mockResolvedValue([]);
     render(<SiblingOrderControl generation={2} onReorder={onReorder} members={[
-      member(1, 10, 1), member(2, 11, 2), member(3, 10, 3),
+      member(1, 10, 1), member(3, 11, 2), member(5, 10, 3),
     ]} />);
     const items = screen.getAllByRole('listitem');
 
@@ -66,34 +68,38 @@ describe('SiblingOrderControl', () => {
     fireEvent.drop(items[2]);
     fireEvent.click(screen.getByRole('button', { name: '保存顺序' }));
 
-    await waitFor(() => expect(onReorder).toHaveBeenCalledWith(2, [2, 3, 1]));
+    await waitFor(() => expect(onReorder).toHaveBeenCalledWith(2, [3, 5, 1]));
   });
 
-  it('sorts by converted birthday locally and only persists after manual save', async () => {
+  it('sorts by converted birthday within each gender group and only persists after manual save', async () => {
     const onReorder = vi.fn().mockResolvedValue([]);
     render(<SiblingOrderControl generation={2} onReorder={onReorder} members={[
       { ...member(1, 10, 1), birth_date: '1900-02-01', birth_calendar: 'solar' },
-      { ...member(2, 10, 2), birth_date: '1900-01-01', birth_calendar: 'lunar' },
-      member(3, 10, 3),
+      { ...member(3, 10, 2), birth_date: '1900-01-01', birth_calendar: 'lunar' },
+      member(2, 10, 1),
     ]} />);
 
     fireEvent.click(screen.getByRole('button', { name: '按生日排序' }));
     expect(onReorder).not.toHaveBeenCalled();
     expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual([
-      '1. 成员2', '2. 成员1', '3. 成员3',
+      '1. 成员3', '2. 成员1', '1. 成员2',
     ]);
     fireEvent.click(screen.getByRole('button', { name: '保存顺序' }));
 
-    await waitFor(() => expect(onReorder).toHaveBeenCalledWith(2, [2, 1, 3]));
+    await waitFor(() => expect(onReorder).toHaveBeenCalledWith(2, [3, 1, 2]));
   });
 
-  it('hides controls for groups with fewer than two siblings', () => {
-    render(<SiblingOrderControl generation={2} onReorder={vi.fn()} members={[member(1, 10, 1)]} />);
-    expect(screen.queryByRole('heading', { name: '同辈排序' })).not.toBeInTheDocument();
+  it('hides controls when no gender group has at least two members', () => {
+    const { rerender } = render(<SiblingOrderControl generation={2} onReorder={vi.fn()} members={[member(1, 10, 1)]} />);
+    expect(screen.queryByRole('heading', { name: '同性别排行' })).not.toBeInTheDocument();
+
+    rerender(<SiblingOrderControl generation={2} onReorder={vi.fn()} members={[member(1, 10, 1), member(2, 10, 1)]} />);
+    expect(screen.queryByRole('heading', { name: '同性别排行' })).not.toBeInTheDocument();
   });
-  it('groups dialog options by generation instead of parent', () => {
+
+  it('groups dialog options by generation and skips generations without same-gender pairs', () => {
     render(<SiblingOrderDialog open onClose={vi.fn()} onReorder={vi.fn()} members={[
-      member(1, 10, 1), member(2, 11, 2), { ...member(3, 10, 1), generation: 3 },
+      member(1, 10, 1), member(3, 11, 2), { ...member(2, 10, 1), generation: 3 },
     ]} />);
 
     expect(screen.getByRole('option', { name: '第2世（2 人）' })).toBeInTheDocument();

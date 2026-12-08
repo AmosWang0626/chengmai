@@ -162,7 +162,7 @@ public class MemberService {
         return reorder(parent.generation() + 1, rawIds);
     }
 
-    /** 按完整世代分组拖拽后的顺序重排同辈顺序与同性别排行。 */
+    /** 按完整世代分组拖拽后的顺序重排同性别排行；同辈混合顺序（family_rank）保持不变。 */
     public List<FamilyMember> reorder(Integer generation, List<?> rawIds) {
         if (generation == null || generation < 1) {
             throw new ApiException(400, "世代必须为正整数");
@@ -192,7 +192,6 @@ public class MemberService {
                 }
                 int siblingRank = genderRanks.merge(member.gender(), 1, Integer::sum);
                 members.update(id, Map.of(
-                        "family_rank", i + 1,
                         "sibling_rank", siblingRank,
                         "updated_at", updatedAt));
             }

@@ -198,7 +198,7 @@ export default function MemberList({ user }: MemberListProps) {
                 className="flex min-h-11 items-center justify-center gap-1.5 px-3 py-2 text-sm border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 transition-colors"
               >
                 <ArrowUpDown className="w-3.5 h-3.5" />
-                同辈排序
+                同性别排行
               </button>
               <button
                 onClick={() => navigate(`${ROUTES.memberBatch}?action=edit`)}

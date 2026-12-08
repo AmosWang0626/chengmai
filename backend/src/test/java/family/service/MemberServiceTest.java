@@ -304,8 +304,8 @@ class MemberServiceTest {
     }
 
     @Test
-    @DisplayName("同辈拖拽跨父母重排同辈顺序与同性别排行")
-    void reorderUpdatesFamilyAndGenderRanks() {
+    @DisplayName("同性别拖拽跨父母重排同性别排行且保留同辈顺序")
+    void reorderUpdatesGenderRanksOnly() {
         FamilyMember parent = service.create(admin, body("name", "父", "generation", 1));
         FamilyMember otherParent = service.create(admin, body("name", "另一位父辈", "generation", 1));
         FamilyMember son1 = service.create(admin, body("name", "子1", "gender", "male", "generation", 2, "parent_id", parent.id()));
@@ -314,26 +314,27 @@ class MemberServiceTest {
 
         List<FamilyMember> ordered = service.reorder(2, List.of(son2.id(), daughter.id(), son1.id()));
 
-        assertEquals(List.of(son2.id(), daughter.id(), son1.id()), ordered.stream().map(FamilyMember::id).toList());
+        assertEquals(List.of(son1.id(), daughter.id(), son2.id()), ordered.stream().map(FamilyMember::id).toList());
         assertEquals(List.of(1, 2, 3), ordered.stream().map(FamilyMember::familyRank).toList());
-        assertEquals(List.of(1, 1, 2), ordered.stream().map(FamilyMember::siblingRank).toList());
+        assertEquals(List.of(2, 1, 1), ordered.stream().map(FamilyMember::siblingRank).toList());
     }
 
     @Test
-    @DisplayName("旧父节点排序参数按对应世代完整重排")
+    @DisplayName("旧父节点排序参数按对应世代重排同性别排行")
     void legacyParentReorderUsesWholeGeneration() {
         FamilyMember parent = service.create(admin, body("name", "父", "generation", 1));
         FamilyMember otherParent = service.create(admin, body("name", "另一位父辈", "generation", 1));
-        FamilyMember first = service.create(admin, body("name", "甲", "generation", 2, "parent_id", parent.id()));
-        FamilyMember second = service.create(admin, body("name", "乙", "generation", 2, "parent_id", otherParent.id()));
+        FamilyMember first = service.create(admin, body("name", "甲", "gender", "male", "generation", 2, "parent_id", parent.id()));
+        FamilyMember second = service.create(admin, body("name", "乙", "gender", "male", "generation", 2, "parent_id", otherParent.id()));
 
-        List<FamilyMember> ordered = service.reorderByParent(parent.id(), List.of(second.id(), first.id()));
+        service.reorderByParent(parent.id(), List.of(second.id(), first.id()));
 
-        assertEquals(List.of(second.id(), first.id()), ordered.stream().map(FamilyMember::id).toList());
+        assertEquals(1, service.list().stream().filter(m -> m.id().equals(second.id())).findFirst().orElseThrow().siblingRank());
+        assertEquals(2, service.list().stream().filter(m -> m.id().equals(first.id())).findFirst().orElseThrow().siblingRank());
     }
 
     @Test
-    @DisplayName("同辈排序拒绝重复或不完整世代")
+    @DisplayName("同性别排行拒绝重复或不完整世代")
     void reorderRejectsIncompleteGroups() {
         FamilyMember parent = service.create(admin, body("name", "父", "generation", 1));
         FamilyMember otherParent = service.create(admin, body("name", "另一位父辈", "generation", 1));

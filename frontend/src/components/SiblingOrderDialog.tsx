@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowUpDown, X } from 'lucide-react';
 import type { FamilyMember } from '../types';
-import SiblingOrderControl from './SiblingOrderControl';
+import SiblingOrderControl, { genderGroupKey } from './SiblingOrderControl';
 
 interface SiblingOrderDialogProps {
   open: boolean;
@@ -15,6 +15,15 @@ interface GenerationGroup {
   generationChar: string;
   members: FamilyMember[];
 }
+
+const hasReorderableGroup = (list: FamilyMember[]) => {
+  const counts = new Map<string, number>();
+  list.forEach(member => {
+    const key = genderGroupKey(member);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  });
+  return [...counts.values()].some(count => count >= 2);
+};
 
 export default function SiblingOrderDialog({ open, members, onClose, onReorder }: SiblingOrderDialogProps) {
   const groups = useMemo(() => {
@@ -30,7 +39,7 @@ export default function SiblingOrderDialog({ open, members, onClose, onReorder }
       byGeneration.set(member.generation, group);
     });
     return [...byGeneration.values()]
-      .filter(group => group.members.length > 1)
+      .filter(group => hasReorderableGroup(group.members))
       .sort((a, b) => a.generation - b.generation);
   }, [members]);
   const [generation, setGeneration] = useState<number | null>(null);
@@ -59,13 +68,13 @@ export default function SiblingOrderDialog({ open, members, onClose, onReorder }
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-paper-card p-5 shadow-lift" role="dialog" aria-modal="true" aria-labelledby="sibling-order-dialog-title">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id="sibling-order-dialog-title" className="font-display text-xl font-bold text-slate-900">同辈拖拽排序</h2>
-            <p className="mt-1 text-sm text-slate-500">按世代统一调整同辈成员，不区分父母；同辈顺序与同性别排行会自动重算。</p>
+            <h2 id="sibling-order-dialog-title" className="font-display text-xl font-bold text-slate-900">同性别排行</h2>
+            <p className="mt-1 text-sm text-slate-500">按世代分性别调整长幼排行，男丁、女丁各自排序；同辈混合顺序保持不变。</p>
           </div>
-          <button type="button" className="ui-icon-btn h-11 w-11" onClick={onClose} aria-label="关闭同辈排序"><X className="h-5 w-5" /></button>
+          <button type="button" className="ui-icon-btn h-11 w-11" onClick={onClose} aria-label="关闭同性别排行"><X className="h-5 w-5" /></button>
         </div>
         {groups.length === 0 ? (
-          <p className="py-10 text-center text-sm text-slate-500">暂无需要排序的同辈世代。</p>
+          <p className="py-10 text-center text-sm text-slate-500">暂无可调整排行的世代（同性别需至少 2 人）。</p>
         ) : (
           <>
             <label className="mt-4 block">
