@@ -1,5 +1,5 @@
 import type { FamilyMember, GenerationChar } from '../../types';
-import { buildForest, layoutTree, unitWidth } from './shared';
+import { buildForest, layoutTree, rankMark, unitWidth } from './shared';
 import type { CNode, LayoutOpts } from './shared';
 
 export type TreeExportFormat = 'json' | 'svg' | 'png' | 'pdf';
@@ -387,7 +387,7 @@ function buildFan(options: TreeExportOptions, members: FamilyMember[]): TreeSvgD
     ? { ri: innerR - band - 7, ro: innerR - 7 }
     : { ri: ring(depth).ro + 3, ro: ring(depth).ro + 3 + band };
 
-  const internalLabelPlans: Array<{ id: number; angle: number; radius: number; size: number; text: string; spouse: boolean }> = [];
+  const internalLabelPlans: Array<{ id: number; angle: number; radius: number; size: number; text: string; spouse: boolean; prefix?: string }> = [];
   const externalLabels: FanLabel[] = [];
   const addExternal = (key: string, name: string, detail: string, angle: number, radius: number, spouse: boolean): void => {
     externalLabels.push({ key, text: name, detail, angle, outer: radius, spouse });
@@ -403,12 +403,14 @@ function buildFan(options: TreeExportOptions, members: FamilyMember[]): TreeSvgD
     const detail = options.showNotes
       ? [node.generation ? `第${node.generation}世${char ? ` · ${char}` : ''}` : '', years(node.birth_date, node.death_date), node.notes || ''].filter(Boolean).join(' · ')
       : '';
-    const nameUnits = Math.max(1, textUnits(node.name));
+    const rank = node.gender === 'male' ? (node.sibling_rank || node.family_rank) : null;
+    const prefix = rank ? rankMark(rank) : '';
+    const nameUnits = Math.max(1, textUnits(node.name) + textUnits(prefix) * 0.75);
     const labelSize = Math.min(16, (ro - ri - 8) / nameUnits, arcWidth / 1.4);
     if (labelSize >= 7) {
-      internalLabelPlans.push({ id: node.id, angle: midAngle, radius: midRadius, size: labelSize, text: node.name, spouse: false });
+      internalLabelPlans.push({ id: node.id, angle: midAngle, radius: midRadius, size: labelSize, text: node.name, spouse: false, prefix: prefix || undefined });
     } else {
-      addExternal(`member-${node.id}`, `${node.name}${char ? ` · ${char}` : ''}`, detail, midAngle, ro, false);
+      addExternal(`member-${node.id}`, `${prefix}${node.name}${char ? ` · ${char}` : ''}`, detail, midAngle, ro, false);
     }
   }
 
@@ -458,7 +460,10 @@ function buildFan(options: TreeExportOptions, members: FamilyMember[]): TreeSvgD
     if (Math.cos(plan.angle) < 0) degrees += 180;
     const x = cx + plan.radius * Math.cos(plan.angle);
     const y = cy + plan.radius * Math.sin(plan.angle);
-    return `<text data-fan-label="${xml(String(plan.id))}" x="${num(x)}" y="${num(y)}" transform="rotate(${num(degrees)} ${num(x)} ${num(y)})" text-anchor="middle" dominant-baseline="middle" font-size="${num(plan.size)}" fill="${plan.spouse ? '#9A2E1E' : INK}">${xml(plan.text)}</text>`;
+    const prefixMarkup = plan.prefix
+      ? `<tspan font-size="${num(plan.size * 0.75)}" fill="${MUTED}">${xml(plan.prefix)}</tspan>`
+      : '';
+    return `<text data-fan-label="${xml(String(plan.id))}" x="${num(x)}" y="${num(y)}" transform="rotate(${num(degrees)} ${num(x)} ${num(y)})" text-anchor="middle" dominant-baseline="middle" font-size="${num(plan.size)}" fill="${plan.spouse ? '#9A2E1E' : INK}">${prefixMarkup}${xml(plan.text)}</text>`;
   });
   const externalMarkup: string[] = [];
   for (const side of [1, -1]) {

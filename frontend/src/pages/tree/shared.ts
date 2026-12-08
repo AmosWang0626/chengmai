@@ -21,6 +21,10 @@ const byRank = (a: CNode, b: CNode) =>
   || (a.family_rank || 0) - (b.family_rank || 0)
   || a.name.localeCompare(b.name, 'zh');
 
+/* 带圈序号字形仅到 50，更大排行退回括号数字 */
+const CIRCLED_DIGITS = Array.from('①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳㉑㉒㉓㉔㉕㉖㉗㉘㉙㉚㉛㉜㉝㉞㉟㊱㊲㊳㊴㊵㊶㊷㊸㊹㊺㊻㊼㊽㊾㊿');
+export const rankMark = (rank: number) => CIRCLED_DIGITS[rank - 1] || `(${rank})`;
+
 export const genderClass = (g: FamilyMember['gender']) => g === 'male' ? 'male' : g === 'female' ? 'female' : 'other';
 export const genderTint = (g: FamilyMember['gender']) =>
   g === 'male' ? 'bg-blue-100 text-blue-700' : g === 'female' ? 'bg-pink-100 text-pink-700' : 'bg-qing-100 text-qing-700';

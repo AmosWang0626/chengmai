@@ -200,6 +200,22 @@ describe('buildTreeSvg', () => {
     parseSvg(result.svg);
   });
 
+  it('prefixes male fan labels with their sibling rank', () => {
+    const longName = '一位名字非常非常长需要放到扇形图外部引线标注的家族成员';
+    const data = [members[0], member(2, '长子', 1, 2), member(3, '长孙', 1, 2), member(7, longName, 1, 2)];
+    const result = buildTreeSvg(options({ mode: 'fan', members: data, rootMemberId: 1 }));
+    const svg = parseSvg(result.svg);
+
+    const male = svg.querySelector('[data-fan-label="3"]');
+    expect(male?.textContent).toBe('③长孙');
+    expect(male?.querySelector('tspan')?.textContent).toBe('③');
+    const female = svg.querySelector('[data-fan-label="2"]');
+    expect(female?.textContent).toBe('长子');
+    expect(female?.querySelector('tspan')).toBeNull();
+    const external = svg.querySelector('[data-fan-external-label="member-7"] text');
+    expect(external?.textContent).toContain(`⑦${longName}`);
+  });
+
   it('shrinks labels so narrow fan sectors still show member names', () => {
     const children = Array.from({ length: 30 }, (_, index) => member(index + 2, `成员${index + 1}`, 1, 2));
     const result = buildTreeSvg(options({ mode: 'fan', members: [members[0], ...children], rootMemberId: 1 }));

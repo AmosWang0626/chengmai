@@ -10,7 +10,7 @@ vi.mock('../hooks/useFamilyMembers', () => ({
       { id: 1, name: '始祖', gender: 'male', parent_id: null, family_rank: 1, sibling_rank: 1, generation: 1 },
       { id: 2, name: '男丁', gender: 'male', parent_id: 1, family_rank: 2, sibling_rank: 2, generation: 2 },
       { id: 3, name: '女丁', gender: 'female', parent_id: 1, family_rank: 3, sibling_rank: 1, generation: 2 },
-      { id: 4, name: '六字男性名字', gender: 'male', parent_id: 1, family_rank: 4, sibling_rank: 3, generation: 2 },
+      { id: 4, name: '八字男性名字超长', gender: 'male', parent_id: 1, family_rank: 4, sibling_rank: 3, generation: 2 },
     ],
     loading: false,
     error: null,
@@ -54,9 +54,9 @@ describe('FanView male rank labels', () => {
     );
 
     expect(screen.getByText('男丁')).toBeInTheDocument();
-    expect(screen.getByText('行2')).toBeInTheDocument();
+    expect(screen.getByText('②')).toBeInTheDocument();
     expect(screen.getByText('女丁')).toBeInTheDocument();
-    expect(screen.queryByText('行1')).not.toBeInTheDocument();
-    expect(screen.getByText('六字男性名字 · 行3')).toBeInTheDocument();
+    expect(screen.queryByText('①')).not.toBeInTheDocument();
+    expect(screen.getByText('③八字男性名字超长')).toBeInTheDocument();
   });
 });
