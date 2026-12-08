@@ -131,10 +131,11 @@ const FanView: React.FC<FanViewProps> = ({ user }) => {
 
   /* 标签：成员弧内放射书写；配偶婚环带内沿弧切向书写；放不下的统一引线外圈标注 */
   const labels = useMemo(() => {
-    const internal: { key: string; x: number; y: number; deg: number; text: string; spouse: boolean; fs: number }[] = [];
+    const internal: { key: string; x: number; y: number; deg: number; text: string; spouse: boolean; fs: number; muted?: boolean }[] = [];
     const ext: { key: string; ax: number; ay: number; ex: number; ey: number; side: number; text: string; spouse: boolean }[] = [];
     const fs = Math.min(18, Math.max(12, 9.5 / view.s));
     const fsSp = Math.min(fs, 11);
+    const fsRank = Math.max(8, fs * 0.62);
     if (!showLabels || !geo.sectors.length) return { internal, ext, rout: 0, fs };
     const rout = innerR + (geo.maxDepth - 1) * pitch + ringW + (showSpouse ? BAND + 3 : 0);
     const pushExt = (key: string, am: number, ro: number, text: string, spouse: boolean) => {
@@ -151,12 +152,20 @@ const FanView: React.FC<FanViewProps> = ({ user }) => {
       const { ri, ro } = ring(s.depth);
       const c = midOf(s, ri, ro);
       const arcW = (s.a1 - s.a0) * c.rm;
+      const rank = s.n.gender === 'male' ? (s.n.sibling_rank || s.n.family_rank) : null;
+      let deg = (c.am * 180) / Math.PI;
+      if (Math.cos(c.am) < 0) deg += 180;
       if (arcW >= fs * 0.95 && s.n.name.length * fs * 1.05 <= ro - ri - 4) {
-        let deg = (c.am * 180) / Math.PI;
-        if (Math.cos(c.am) < 0) deg += 180;
         internal.push({ key: `m${s.n.id}`, x: c.x, y: c.y, deg, text: s.n.name, spouse: false, fs });
+        if (rank && arcW >= fs + fsRank + 6) {
+          const off = fs / 2 + fsRank / 2 + 2;
+          internal.push({
+            key: `r${s.n.id}`, x: c.x - Math.sin(c.am) * off, y: c.y + Math.cos(c.am) * off,
+            deg, text: `行${rank}`, spouse: false, fs: fsRank, muted: true,
+          });
+        }
       } else {
-        pushExt(`m${s.n.id}`, c.am, ro, s.n.name, false);
+        pushExt(`m${s.n.id}`, c.am, ro, rank ? `${s.n.name} · 行${rank}` : s.n.name, false);
       }
     }
     for (const b of geo.bands) {
@@ -436,7 +445,7 @@ const FanView: React.FC<FanViewProps> = ({ user }) => {
                 <text key={l.key} className="fan-label" x={l.x} y={l.y}
                   transform={`rotate(${l.deg} ${l.x} ${l.y})`}
                   textAnchor="middle" dominantBaseline="middle"
-                  fontSize={l.fs} fill={l.spouse ? '#9A2E1E' : '#2E2C26'}>
+                  fontSize={l.fs} fill={l.spouse ? '#9A2E1E' : l.muted ? '#98948A' : '#2E2C26'}>
                   {l.text}
                 </text>
               ))}
