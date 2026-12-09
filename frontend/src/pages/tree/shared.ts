@@ -25,6 +25,20 @@ const byRank = (a: CNode, b: CNode) =>
 const CIRCLED_DIGITS = Array.from('①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳㉑㉒㉓㉔㉕㉖㉗㉘㉙㉚㉛㉜㉝㉞㉟㊱㊲㊳㊴㊵㊶㊷㊸㊹㊺㊻㊼㊽㊾㊿');
 export const rankMark = (rank: number) => CIRCLED_DIGITS[rank - 1] || `(${rank})`;
 
+const CN_DIGITS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+export const cnNumber = (n: number): string => {
+  if (n <= 10) return CN_DIGITS[n] ?? String(n);
+  if (n < 20) return '十' + (n % 10 ? CN_DIGITS[n % 10] : '');
+  if (n < 100) return CN_DIGITS[Math.floor(n / 10)] + '十' + (n % 10 ? CN_DIGITS[n % 10] : '');
+  return String(n);
+};
+/* 谱页惯用廿/卅合文：二十作廿、三十作卅 */
+export const genShort = (n: number): string => {
+  if (n >= 20 && n < 30) return '廿' + (n % 10 ? CN_DIGITS[n % 10] : '');
+  if (n >= 30 && n < 40) return '卅' + (n % 10 ? CN_DIGITS[n % 10] : '');
+  return cnNumber(n);
+};
+
 export const genderClass = (g: FamilyMember['gender']) => g === 'male' ? 'male' : g === 'female' ? 'female' : 'other';
 export const genderTint = (g: FamilyMember['gender']) =>
   g === 'male' ? 'bg-blue-100 text-blue-700' : g === 'female' ? 'bg-pink-100 text-pink-700' : 'bg-qing-100 text-qing-700';

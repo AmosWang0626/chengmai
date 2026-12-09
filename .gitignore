@@ -118,3 +118,6 @@ data/*
 
 # 备份产出（backup.sh）
 backups/
+
+# 忽略本地文件
+wangdi-genealogy/

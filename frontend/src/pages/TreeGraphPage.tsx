@@ -1,24 +1,27 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { PieChart, ScrollText } from 'lucide-react';
+import { PieChart, ScrollText, Columns } from 'lucide-react';
 import { User } from '../types';
 import Layout from '../components/Layout';
 import FanView from './tree/FanView';
 import TraditionalView from './tree/TraditionalView';
+import ColumnView from './tree/ColumnView';
 import './treeGraph.css';
 
-type GraphStyle = 'fan' | 'traditional';
+type GraphStyle = 'fan' | 'traditional' | 'column';
 
 const GRAPH_STYLES = [
   { id: 'fan' as const, label: '扇形谱图', desc: '环状放射 · 婚环配偶 · 双击换根', icon: PieChart },
   { id: 'traditional' as const, label: '传统图谱', desc: '竖排右起 · 夫妻双柱 · 墨线吊挂', icon: ScrollText },
+  { id: 'column' as const, label: '横排世系', desc: '每列一世 · 左起向右 · 妻婿另列', icon: Columns },
 ];
 
-const isGraphStyle = (value: string | null): value is GraphStyle => value === 'fan' || value === 'traditional';
+const isGraphStyle = (value: string | null): value is GraphStyle => value === 'fan' || value === 'traditional' || value === 'column';
 
 const readStyle = (): GraphStyle => {
   const stored = localStorage.getItem('tree.graphStyle') || localStorage.getItem('fm_tree_mode_v2');
   if (stored === 'fan') return 'fan';
+  if (stored === 'column') return 'column';
   if (stored === 'traditional' || stored === 'scroll' || stored === 'canvas') return 'traditional';
   return 'fan';
 };
@@ -73,7 +76,7 @@ export default function TreeGraphPage({ user }: { user: User | null }) {
             {GRAPH_STYLES.find(item => item.id === style)?.desc}
           </span>
         </div>
-        {style === 'fan' ? <FanView user={user} /> : <TraditionalView user={user} />}
+        {style === 'fan' ? <FanView user={user} /> : style === 'traditional' ? <TraditionalView user={user} /> : <ColumnView user={user} />}
       </div>
     </Layout>
   );

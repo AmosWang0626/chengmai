@@ -1,11 +1,11 @@
 import type { FamilyMember, GenerationChar } from '../../types';
-import { buildForest, layoutTree, rankMark, unitWidth } from './shared';
+import { buildForest, descCount, genShort, layoutTree, rankMark, unitWidth } from './shared';
 import type { CNode, LayoutOpts } from './shared';
 
 export type TreeExportFormat = 'json' | 'svg' | 'png' | 'pdf';
 
 export interface TreeExportOptions {
-  mode: 'fan' | 'traditional';
+  mode: 'fan' | 'traditional' | 'column';
   members: FamilyMember[];
   generationChars: GenerationChar[];
   rootMemberId: number | null;
@@ -301,6 +301,115 @@ function buildTraditional(options: TreeExportOptions, members: FamilyMember[]): 
   };
 }
 
+/* 横排世系：每列一世、左起向右吊线，与屏幕视图同布局同配色 */
+function buildColumn(options: TreeExportOptions, members: FamilyMember[]): TreeSvgDocument {
+  const cw = 200;
+  const ch = 44;
+  const row = 64;
+  const colw = 232;
+  const padX = 28;
+  const padTop = 56;
+  const padBottom = 20;
+  const gutter = (colw - cw) / 2;
+  const forest = buildForest(members);
+  const collapsed = options.includeCollapsed ? new Set<number>() : options.collapsedIds;
+  const gens = [...new Set(members.map(member => member.generation || 1))].sort((a, b) => a - b);
+  const minGen = gens[0] ?? 1;
+  const pos = new Map<number, { col: number; y: number }>();
+  let leaf = 0;
+  const walk = (node: CNode): number => {
+    const kids = collapsed.has(node.id) ? [] : node.children;
+    let y: number;
+    if (kids.length) {
+      const ys = kids.map(walk);
+      y = (ys[0] + ys[ys.length - 1]) / 2;
+    } else {
+      y = leaf * row;
+      leaf += 1;
+    }
+    pos.set(node.id, { col: (node.generation || 1) - minGen, y });
+    return y;
+  };
+  forest.forEach(walk);
+  const visible: CNode[] = [];
+  const collect = (node: CNode): void => {
+    visible.push(node);
+    if (!collapsed.has(node.id)) node.children.forEach(collect);
+  };
+  forest.forEach(collect);
+
+  const worldW = padX * 2 + Math.max(0, gens.length - 1) * colw + cw;
+  const worldH = padTop + leaf * row + padBottom;
+  const colX = (col: number) => padX + col * colw;
+  const centerY = (id: number) => padTop + (pos.get(id)?.y ?? 0) + row / 2;
+  const guides = options.showGuides !== false;
+
+  const lines: string[] = [];
+  const cards: string[] = [];
+  if (guides) {
+    for (let i = 0; i <= gens.length; i++) {
+      lines.push(`<line x1="${num(colX(i) - gutter)}" y1="0" x2="${num(colX(i) - gutter)}" y2="${num(worldH)}" stroke="#DCD5C6" stroke-width="1" />`);
+    }
+  }
+  gens.forEach((gen, i) => {
+    const char = options.generationChars.find(item => item.generation === gen && !item.hidden)?.char || '';
+    lines.push(`<text x="${num(colX(i) + cw / 2)}" y="24" text-anchor="middle" font-size="18" font-weight="700" fill="${INK}">${xml(genShort(gen))}</text>`);
+    lines.push(`<text x="${num(colX(i) + cw / 2)}" y="42" text-anchor="middle" font-size="12" fill="${MUTED}">${xml(char ? `${char}字辈` : '字辈待考')}</text>`);
+  });
+
+  for (const node of visible) {
+    const p = pos.get(node.id)!;
+    const x = colX(p.col);
+    const cy = centerY(node.id);
+    const top = cy - ch / 2;
+    const male = node.gender === 'male';
+    const rank = node.sibling_rank || node.family_rank;
+    if (!collapsed.has(node.id) && node.children.length) {
+      const px = x + cw;
+      const bus = px + gutter;
+      const kids = node.children;
+      lines.push(`<path d="M ${num(px)} ${num(cy)} L ${num(bus)} ${num(cy)}" fill="none" stroke="#57544B" stroke-width="1.6" stroke-linecap="round" />`);
+      lines.push(`<path d="M ${num(bus)} ${num(centerY(kids[0].id))} L ${num(bus)} ${num(centerY(kids[kids.length - 1].id))}" fill="none" stroke="#57544B" stroke-width="1.6" stroke-linecap="round" />`);
+      for (const kid of kids) {
+        lines.push(`<path d="M ${num(bus)} ${num(centerY(kid.id))} L ${num(colX(pos.get(kid.id)!.col))} ${num(centerY(kid.id))}" fill="none" stroke="#57544B" stroke-width="1.6" stroke-linecap="round" />`);
+      }
+    }
+    const prefix = male && options.showNotes && rank
+      ? `<tspan font-size="12" fill="${MUTED}">${xml(rankMark(rank))} </tspan>`
+      : '';
+    const spouse = options.showSpouse && node.spouse_name
+      ? `<text x="${num(x + 8)}" y="${num(top + 36)}" font-size="12" fill="${MUTED}">${xml(`(${male ? '妻' : '婿'}) ${node.spouse_name}`)}</text>`
+      : '';
+    const foldMark = collapsed.has(node.id) && node.children.length
+      ? `<text x="${num(x + cw - 8)}" y="${num(top + 19)}" text-anchor="end" font-size="12" fill="${CINNABAR}">+${descCount(node)}</text>`
+      : '';
+    cards.push(`<g data-tree-member="${node.id}">
+      <title>${xml(node.name)}</title>
+      <text x="${num(x + 8)}" y="${num(top + 19)}" font-size="16" font-weight="700" fill="${INK}">${prefix}${xml(node.name)}</text>
+      ${spouse}
+      ${foldMark}
+    </g>`);
+  }
+
+  const heading = header(options, worldW);
+  const footerHeight = 48;
+  const height = heading.height + worldH + footerHeight;
+  const footer = `每列一世 · 左起向右${options.showNotes ? ' · 男性名前带圈序号为同性别排行' : ''}${options.showSpouse ? ' · 妻/婿另列一行' : ''}`;
+  const body = `${svgStyle}
+    <rect data-tree-background="true" x="0" y="0" width="${num(worldW)}" height="${num(height)}" fill="${BACKGROUND}" />
+    ${guides ? `<rect x="18" y="18" width="${num(Math.max(0, worldW - 36))}" height="${num(height - 36)}" fill="none" stroke="#C9BCA4" stroke-width="1.2" />` : ''}
+    ${heading.markup}
+    <g data-column-lines="true" transform="translate(0 ${heading.height})">${lines.join('')}</g>
+    <g data-column-cards="true" transform="translate(0 ${heading.height})">${cards.join('')}</g>
+    <text x="${num(worldW / 2)}" y="${num(height - 22)}" text-anchor="middle" font-size="12" fill="${MUTED}">${xml(footer)}</text>`;
+  return {
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${num(worldW)}" height="${num(height)}" viewBox="0 0 ${num(worldW)} ${num(height)}">${body}</svg>`,
+    width: worldW,
+    height,
+    body,
+  };
+}
+
 interface FanSector {
   node: CNode;
   a0: number;
@@ -546,9 +655,9 @@ function buildFan(options: TreeExportOptions, members: FamilyMember[]): TreeSvgD
 
 export function buildTreeSvg(options: TreeExportOptions): TreeSvgDocument {
   const members = selectTreeMembers(options);
-  return options.mode === 'fan'
-    ? buildFan(options, members)
-    : buildTraditional(options, members);
+  if (options.mode === 'fan') return buildFan(options, members);
+  if (options.mode === 'column') return buildColumn(options, members);
+  return buildTraditional(options, members);
 }
 
 export function buildTreeJson(options: TreeExportOptions): string {

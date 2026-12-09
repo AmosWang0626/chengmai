@@ -73,6 +73,8 @@
 .tc-panel :is(button, input, select, textarea):focus-visible,
 .tc-bar :is(button, input):focus-visible,
 .sc-col:focus-visible,
+.cv-name:focus-visible,
+.cv-spouse:focus-visible,
 .fan-sector:focus-visible { outline: 3px solid rgba(185, 58, 38, .35); outline-offset: 2px; }
 
 @media (max-width: 640px) {
@@ -182,3 +184,29 @@
 }
 .sc-mini:hover { border-color: #e07a62; color: #9a2e1e; background: #fae4de; }
 .sc-mini.on { background: #fae4de; border-color: #e07a62; color: #9a2e1e; }
+
+/* ── 横排世系：每列一世，左起向右吊线；配色沿用本体墨线/朱砂/宣纸 ── */
+.cv-root { background: linear-gradient(180deg, #fbf9f3 0%, #f6f2e9 100%); }
+.cv-node { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 1px; }
+.cv-name {
+  display: block; text-align: left; padding: 1px 6px; border-radius: 6px; cursor: pointer;
+  font-size: 13px; font-weight: 700; color: #2e2c26; white-space: nowrap;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
+  transition: background .15s;
+}
+.cv-name:hover { background: rgba(185, 58, 38, .07); }
+.cv-name.selected { box-shadow: 0 0 0 2px #b93a26; background: rgba(185, 58, 38, .08); }
+.cv-name.hit { box-shadow: 0 0 0 2px #c9972c; }
+.cv-rank { font-size: 10.5px; font-weight: 400; color: #98948a; margin-right: 3px; }
+.cv-spouse {
+  display: block; text-align: left; padding: 0 6px; border-radius: 6px; cursor: pointer;
+  font-size: 11px; color: #77736a; white-space: nowrap; transition: background .15s, color .15s;
+}
+.cv-spouse:hover { background: rgba(185, 58, 38, .07); color: #46433b; }
+.cv-spouse.selected { box-shadow: 0 0 0 2px #b93a26; }
+.cv-spouse.hit { box-shadow: 0 0 0 2px #c9972c; }
+.cv-fold { left: 50%; transform: translateX(-50%); top: auto; bottom: -11px; width: 20px; height: 20px; font-size: 11px; }
+.cv-sep { stroke: #eae7df; stroke-width: 1; }
+.cv-head-gen { font-size: 14px; font-weight: 700; fill: #2e2c26; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; }
+.cv-head-char { font-size: 10px; fill: #98948a; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; }
+.cv-line { stroke: #57544b; stroke-width: 1.4; stroke-linecap: round; fill: none; }
