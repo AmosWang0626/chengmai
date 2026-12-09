@@ -210,6 +210,12 @@ const ColumnView: React.FC<ColumnViewProps> = ({ user }) => {
         </div>
       </div>
 
+      <div className="tc-bar2">
+        <span>导出与当前横排视图同布局、同配色</span>
+        <TreeExportMenu mode="column" members={members} generationChars={generationChars}
+          rootMemberId={null} collapsedIds={collapsed} showSpouse showNotes />
+      </div>
+
       {error && <div className="px-4 py-2"><InlineNotice message={error} onRetry={() => void refresh()} /></div>}
 
       {members.length === 0 ? (

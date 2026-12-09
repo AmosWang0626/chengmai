@@ -335,3 +335,89 @@ describe('exportTree', () => {
     expect(URL.createObjectURL).not.toHaveBeenCalled();
   });
 });
+
+describe('column export', () => {
+  const dense = (): { members: FamilyMember[]; chars: GenerationChar[] } => {
+    const out: FamilyMember[] = [];
+    let next = 1;
+    const add = (parent: number | null, generation: number, gender: 'male' | 'female', spouse: string | null): number => {
+      const id = next++;
+      const m = member(id, `成员${id}`, parent, generation);
+      m.gender = gender;
+      m.spouse_name = spouse;
+      m.sibling_rank = id;
+      m.family_rank = id;
+      out.push(m);
+      return id;
+    };
+    const root = add(null, 21, 'male', '配偶甲');
+    for (let s = 1; s <= 3; s++) {
+      const son = add(root, 22, 'male', `媳${s}`);
+      for (let k = 1; k <= 3; k++) {
+        const male = k % 2 === 1;
+        const kid = add(son, 23, male ? 'male' : 'female', male ? `媳${s}${k}` : `婿${s}${k}`);
+        if (!male) continue;
+        for (let j = 1; j <= 2; j++) {
+          const male2 = j % 2 === 1;
+          const g24 = add(kid, 24, male2 ? 'male' : 'female', male2 ? `孙媳${j}` : `孙婿${j}`);
+          if (!male2) continue;
+          for (let t = 1; t <= 2; t++) {
+            const male3 = t % 2 === 1;
+            const g25 = add(g24, 25, male3 ? 'male' : 'female', male3 ? `曾媳${t}` : `曾婿${t}`);
+            if (male3) add(g25, 26, 'female', null);
+          }
+        }
+      }
+    }
+    const chars: GenerationChar[] = [21, 22, 23, 24, 25, 26].map((generation, i) => ({
+      id: i + 1, generation, char: '冠达正让问好'[i], hidden: false, created_at: null,
+    }));
+    return { members: out, chars };
+  };
+
+  const columnOptions = (overrides: Partial<TreeExportOptions> = {}): TreeExportOptions => {
+    const { members: denseMembers, chars } = dense();
+    return options({ mode: 'column', members: denseMembers, generationChars: chars, ...overrides });
+  };
+
+  const texts = (svg: string): string[] => [...parseSvg(svg).querySelectorAll('text')].map(node => node.textContent || '');
+
+  it('lays out one column per generation with complete names and no daughter annotations', () => {
+    const { members: denseMembers } = dense();
+    const doc = buildTreeSvg(columnOptions());
+    const all = texts(doc.svg).join('\n');
+    expect(doc.width).toBeGreaterThan(0);
+    expect(doc.height).toBeGreaterThan(0);
+    for (const m of denseMembers) expect(all).toContain(m.name);
+    expect(all).not.toContain('…');
+    expect(all).not.toMatch(/长女|次女|[三四五六七八九十]女\)/);
+    for (const label of ['廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '冠字辈', '好字辈']) expect(all).toContain(label);
+  });
+
+  it('mirrors male rank marks and spouse lines, and drops them when toggled off', () => {
+    const withNotes = texts(buildTreeSvg(columnOptions()).svg).join('\n');
+    expect(withNotes).toContain('①');
+    expect(withNotes).toContain('(妻) 配偶甲');
+    expect(withNotes).toContain('(婿) ');
+    const plain = texts(buildTreeSvg(columnOptions({ showNotes: false, showSpouse: false })).svg).join('\n');
+    expect(plain).not.toContain('①');
+    expect(plain).not.toContain('(妻)');
+    expect(plain).not.toContain('(婿)');
+  });
+
+  it('honours collapsed branches with a descendant count marker', () => {
+    const { members: denseMembers } = dense();
+    const root = denseMembers[0];
+    const all = texts(buildTreeSvg(columnOptions({ collapsedIds: new Set([root.id]) })).svg).join('\n');
+    expect(all).toContain(root.name);
+    expect(all).not.toContain('成员2');
+    expect(all).toContain(`+${denseMembers.length - 1}`);
+  });
+
+  it('keeps multiple roots in shared generation columns', () => {
+    const all = texts(buildTreeSvg(options({ mode: 'column' })).svg).join('\n');
+    expect(all).toContain('始祖');
+    expect(all).toContain('另一支始祖');
+    expect(all).toContain('元字辈');
+  });
+});

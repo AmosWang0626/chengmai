@@ -313,6 +313,10 @@ function buildColumn(options: TreeExportOptions, members: FamilyMember[]): TreeS
   const gutter = (colw - cw) / 2;
   const forest = buildForest(members);
   const collapsed = options.includeCollapsed ? new Set<number>() : options.collapsedIds;
+  /* 折叠标记的后代数取自全量森林：导出剥离后代后仍需告知省略了多少人 */
+  const fullById = new Map<number, CNode>();
+  const indexFull = (node: CNode): void => { fullById.set(node.id, node); node.children.forEach(indexFull); };
+  buildForest(options.members).forEach(indexFull);
   const gens = [...new Set(members.map(member => member.generation || 1))].sort((a, b) => a - b);
   const minGen = gens[0] ?? 1;
   const pos = new Map<number, { col: number; y: number }>();
@@ -380,8 +384,9 @@ function buildColumn(options: TreeExportOptions, members: FamilyMember[]): TreeS
     const spouse = options.showSpouse && node.spouse_name
       ? `<text x="${num(x + 8)}" y="${num(top + 36)}" font-size="12" fill="${MUTED}">${xml(`(${male ? '妻' : '婿'}) ${node.spouse_name}`)}</text>`
       : '';
-    const foldMark = collapsed.has(node.id) && node.children.length
-      ? `<text x="${num(x + cw - 8)}" y="${num(top + 19)}" text-anchor="end" font-size="12" fill="${CINNABAR}">+${descCount(node)}</text>`
+    const fullNode = fullById.get(node.id);
+    const foldMark = collapsed.has(node.id) && fullNode && fullNode.children.length
+      ? `<text x="${num(x + cw - 8)}" y="${num(top + 19)}" text-anchor="end" font-size="12" fill="${CINNABAR}">+${descCount(fullNode)}</text>`
       : '';
     cards.push(`<g data-tree-member="${node.id}">
       <title>${xml(node.name)}</title>

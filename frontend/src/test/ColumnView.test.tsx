@@ -33,6 +33,8 @@ vi.mock('../components/MemberPanel', () => ({
   ),
 }));
 
+vi.mock('../components/TreeExportMenu', () => ({ default: () => null }));
+
 vi.mock('../pages/tree/shared', async importOriginal => {
   const actual = await importOriginal<typeof import('../pages/tree/shared')>();
   return {
@@ -65,7 +67,7 @@ describe('ColumnView layout and interactions', () => {
     expect([...container.querySelectorAll('.cv-head-char')].map(e => e.textContent)).toEqual(['德字辈', '承字辈', '先字辈']);
     expect(container.querySelectorAll('.cv-node')).toHaveLength(4);
     expect(screen.getByRole('button', { name: '查看父辈详情' }).textContent).toContain('①');
-    expect(screen.getByRole('button', { name: '查看姑辈详情' }).textContent).toContain('(长女)');
+    expect(screen.getByRole('button', { name: '查看姑辈详情' }).textContent).toBe('姑辈');
     expect(screen.getByRole('button', { name: '查看李氏详情' }).textContent).toContain('(妻) 李氏');
   });
 
