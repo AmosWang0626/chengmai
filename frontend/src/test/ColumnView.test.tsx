@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import ColumnView from '../pages/tree/ColumnView';
+import { ElderModeProvider } from '../hooks/useElderMode';
 
 vi.mock('../hooks/useFamilyMembers', () => ({
   useFamilyMembers: () => ({
@@ -89,5 +90,21 @@ describe('ColumnView layout and interactions', () => {
     fireEvent.change(screen.getByPlaceholderText('搜索姓名，回车定位'), { target: { value: '孙辈' } });
     fireEvent.keyDown(screen.getByPlaceholderText('搜索姓名，回车定位'), { key: 'Enter' });
     expect(await screen.findByTestId('member-panel')).toHaveTextContent('孙辈');
+  });
+
+  it('scales column geometry in elder mode', () => {
+    localStorage.setItem('ui.elderMode', '1');
+    try {
+      const { container } = render(
+        <MemoryRouter initialEntries={['/graph?style=column']}>
+          <ElderModeProvider><ColumnView user={null} /></ElderModeProvider>
+        </MemoryRouter>,
+      );
+      const node = container.querySelector('.cv-node') as HTMLElement;
+      expect(parseFloat(node.style.width)).toBeCloseTo(168 * 1.25);
+    } finally {
+      localStorage.removeItem('ui.elderMode');
+      document.documentElement.classList.remove('elder');
+    }
   });
 });

@@ -5,6 +5,7 @@ import { User } from './types';
 import AdminRoute from './components/AdminRoute';
 import ForcePasswordChange from './components/ForcePasswordChange';
 import { FamilyDataProvider } from './hooks/FamilyDataProvider';
+import { ElderModeProvider } from './hooks/useElderMode';
 import ErrorBoundary from './components/ErrorBoundary';
 import { ROUTES, memberEditPath } from './routes';
 
@@ -82,6 +83,7 @@ function App() {
 
   return (
     <ErrorBoundary>
+      <ElderModeProvider>
       <FamilyDataProvider>
         <HashRouter>
           <Suspense
@@ -115,6 +117,7 @@ function App() {
           </Suspense>
         </HashRouter>
       </FamilyDataProvider>
+      </ElderModeProvider>
     </ErrorBoundary>
   );
 }

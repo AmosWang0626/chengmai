@@ -7,20 +7,24 @@ import MemberPanel from '../../components/MemberPanel';
 import { InlineNotice } from '../../components/Feedback';
 import { CNode, buildForest, descCount, genShort, rankMark, usePanZoom } from './shared';
 import { readIdSet, useTreeUrlState } from './urlState';
+import { useElderMode } from '../../hooks/useElderMode';
 import TreeExportMenu from '../../components/TreeExportMenu';
 
 interface ColumnViewProps {
   user: User | null;
 }
 
-/* 横排世系：每列一世、左起向右吊线；男性名前带圈排行，妻/婿另列一行 */
-const CW = 168, CH = 36, ROW = 56, COLW = 196;
-const PADX = 24, PADTOP = 48, PADBOTTOM = 16;
-const GUTTER = (COLW - CW) / 2;
-
+/* 横排世系：每列一世、左起向右吊线；男性名前带圈排行，妻/婿另列一行。几何随大字模式缩放 */
 const ColumnView: React.FC<ColumnViewProps> = ({ user }) => {
   const { members, loading, error, generationChars, refresh } = useFamilyMembers(user?.id);
   const { canEditContent } = useUserRole(user);
+  const { scale } = useElderMode();
+  const geo = useMemo(() => {
+    const CW = 168 * scale, CH = 36 * scale, ROW = 56 * scale, COLW = 196 * scale;
+    const PADX = 24 * scale, PADTOP = 48 * scale, PADBOTTOM = 16 * scale;
+    return { CW, CH, ROW, COLW, PADX, PADTOP, PADBOTTOM, GUTTER: (COLW - CW) / 2 };
+  }, [scale]);
+  const { CW, CH, ROW, COLW, PADX, PADTOP, PADBOTTOM, GUTTER } = geo;
   const location = useLocation();
   const initialQuery = new URLSearchParams(location.search);
   const [collapsed, setCollapsed] = useState<Set<number>>(() => readIdSet(initialQuery.get('collapsed')));
@@ -57,7 +61,7 @@ const ColumnView: React.FC<ColumnViewProps> = ({ user }) => {
       worldW: PADX * 2 + Math.max(0, gens.length - 1) * COLW + CW,
       worldH: PADTOP + leaf * ROW + PADBOTTOM,
     };
-  }, [members, collapsed]);
+  }, [members, collapsed, CW, ROW, COLW, PADX, PADTOP, PADBOTTOM]);
   const placedRef = useRef(placed);
   placedRef.current = placed;
 

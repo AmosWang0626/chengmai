@@ -274,3 +274,23 @@ body {
     flex: 0 0 auto;
   }
 }
+
+/* ── 大字模式：根字号放大带动 rem 体系，px 小字定点覆盖，便于长辈阅读 ── */
+html.elder { font-size: 20px; }
+.elder .text-\[9px\] { font-size: 12px; }
+.elder .text-\[10px\] { font-size: 13px; }
+.elder .text-\[11px\] { font-size: 14px; }
+.elder .text-\[13px\] { font-size: 16px; }
+.elder .text-\[15px\] { font-size: 18px; }
+
+.elder-toggle {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 32px; padding: 0 10px; border-radius: 8px;
+  border: 1px solid #d8d4ca; background: #fffdf8;
+  font-size: 13px; color: #5d594f; cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.elder-toggle:hover { background: #f1eee6; border-color: #eba493; }
+.elder-toggle.on { background: #fae4de; border-color: #e07a62; color: #9a2e1e; font-weight: 600; }
+html.elder .elder-toggle { height: 40px; font-size: 16px; }
+html.elder .ui-icon-btn { min-width: 40px; min-height: 40px; }

@@ -210,3 +210,24 @@
 .cv-head-gen { font-size: 14px; font-weight: 700; fill: #2e2c26; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; }
 .cv-head-char { font-size: 10px; fill: #98948a; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; }
 .cv-line { stroke: #57544b; stroke-width: 1.4; stroke-linecap: round; fill: none; }
+
+/* ── 大字模式：画布文字与触控目标同步放大 ── */
+.elder .tc-stats { font-size: 15px; }
+.elder .tc-search input { font-size: 16px; }
+.elder .tc-ctl button { font-size: 16px; min-height: 40px; }
+.elder .tc-zoom { font-size: 15px; }
+.elder .tc-bar2 { font-size: 15px; }
+.elder .tc-hint { font-size: 14px; }
+.elder .tc-row { font-size: 16px; }
+.elder .tc-fold { width: 26px; height: 26px; font-size: 14px; }
+.elder .tc-export > summary { font-size: 15px; min-height: 36px; }
+.elder .tc-export-panel { width: 280px; font-size: 14px; }
+.elder .cv-name { font-size: 17px; }
+.elder .cv-spouse { font-size: 14px; }
+.elder .cv-rank { font-size: 13px; }
+.elder .cv-head-gen { font-size: 18px; }
+.elder .cv-head-char { font-size: 13px; }
+.elder .cv-fold { width: 24px; height: 24px; font-size: 13px; }
+.elder .sc-name { font-size: 19px !important; }
+.elder .sc-sub { font-size: 13px; }
+.elder .sc-sp-tag { font-size: 12px; }

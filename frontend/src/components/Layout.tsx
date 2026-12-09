@@ -3,9 +3,10 @@ import { User } from '../types';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, PieChart, Users, Image, BookOpen, Shield,
-  LogOut, ChevronLeft, ChevronRight, Menu
+  LogOut, ChevronLeft, ChevronRight, Menu, Type
 } from 'lucide-react';
 import { useUserRole } from '../hooks/useUserRole';
+import { useElderMode } from '../hooks/useElderMode';
 import { useNavCounts } from '../hooks/useNavCounts';
 import { api } from '../api/client';
 import { ROUTES } from '../routes';
@@ -62,6 +63,7 @@ const Layout: React.FC<LayoutProps> = ({ user, children, title }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { isAdmin, canEditContent } = useUserRole(user);
+  const { elder, toggle } = useElderMode();
   const counts = useNavCounts(user?.id, isAdmin);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -250,6 +252,12 @@ const Layout: React.FC<LayoutProps> = ({ user, children, title }) => {
               )}
               <span className="font-display text-base font-semibold text-slate-900 tracking-wide">{title}</span>
               <div className="ml-auto flex items-center gap-2">
+                <button type="button" onClick={toggle} aria-pressed={elder}
+                  title={elder ? '恢复标准字号' : '大字模式：放大字号便于长辈阅读'}
+                  className={`elder-toggle ${elder ? 'on' : ''}`}>
+                  <Type className="w-4 h-4" aria-hidden="true" />
+                  <span>大字</span>
+                </button>
                 <span className="hidden sm:inline text-xs text-slate-500 num">{dateText} · 周{weekText}</span>
                 {user && (
                   <span className="px-1.5 py-0.5 rounded-md bg-gilt-100 text-gilt-700 text-[11px] font-medium">{roleLabel[user.role] || user.role}</span>
