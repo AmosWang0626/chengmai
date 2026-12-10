@@ -170,13 +170,18 @@ def run_smoke(jar):
                 body={"generation": 2, "member_ids": reordered_ids}), 403)
             reordered = expect("reorder generation peers", request(base, "PUT", "/api/members/order", admin,
                 body={"generation": 2, "member_ids": reordered_ids}), 200)[2]
-            assert [member["id"] for member in reordered] == reordered_ids
-            assert [member["family_rank"] for member in reordered] == list(range(1, len(group) + 1))
-            gender_ranks = {}
+            # 同辈混合顺序（family_rank）刻意冻结：返回仍按原混合顺序，重排只重算同性别排行
+            assert [member["id"] for member in reordered] == [member["id"] for member in group]
+            assert [member["family_rank"] for member in reordered] == [member["family_rank"] for member in group]
+            gender_by_id = {member["id"]: member["gender"] or "other" for member in group}
+            expected_sibling = {}
+            counters = {}
+            for member_id in reordered_ids:
+                gender = gender_by_id[member_id]
+                counters[gender] = counters.get(gender, 0) + 1
+                expected_sibling[member_id] = counters[gender]
             for member in reordered:
-                gender = member["gender"] or "other"
-                gender_ranks[gender] = gender_ranks.get(gender, 0) + 1
-                assert member["sibling_rank"] == gender_ranks[gender]
+                assert member["sibling_rank"] == expected_sibling[member["id"]]
             legacy_reordered = expect("legacy parent reorder uses whole generation", request(base, "PUT", "/api/members/order", admin,
                 body={"parent_id": parent["id"], "member_ids": [member["id"] for member in group]}), 200)[2]
             assert [member["id"] for member in legacy_reordered] == [member["id"] for member in group]
